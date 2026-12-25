@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#F5F7F6</color>
+    <color name="emerald">#0B6E4F</color>
+    <color name="text_primary">#111827</color>
+    <color name="rest_text">#B45309</color>
+    <color name="overtime_text">#854D0E</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

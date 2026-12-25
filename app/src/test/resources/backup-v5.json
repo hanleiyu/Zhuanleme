@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 5,
+  "jobs": [
+    {
+      "id": "job-a",
+      "name": "公司A",
+      "title": "工程师",
+      "startDate": "2025-01-02",
+      "endDate": "2025-12-31",
+      "workSegments": [
+        {
+          "start": "09:00",
+          "end": "12:00"
+        },
+        {
+          "start": "13:00",
+          "end": "18:00"
+        }
+      ],
+      "salaries": [
+        {
+          "month": "2025-01",
+          "netAmountCents": 1000000,
+          "housingFundCents": 200000,
+          "isActual": true,
+          "paidDate": null
+        }
+      ],
+      "overtimeRules": [
+        {
+          "id": "overtime-1",
+          "startDate": "2025-03-01",
+          "endDate": null,
+          "daysOfWeek": [
+            6
+          ],
+          "segments": [
+            {
+              "start": "09:00",
+              "end": "12:00"
+            },
+            {
+              "start": "13:00",
+              "end": "18:00"
+            }
+          ],
+          "skipHolidays": true
+        }
+      ],
+      "baseSalaryPeriods": [
+        {
+          "startMonth": "2025-01",
+          "amountCents": 1200000
+        }
+      ]
+    }
+  ],
+  "bonuses": [
+    {
+      "id": "bonus-1",
+      "jobId": "job-a",
+      "date": "2026-01-09",
+      "amountCents": 2480000,
+      "note": "",
+      "attributionYear": 2025
+    }
+  ],
+  "severances": [
+    {
+      "id": "severance-1",
+      "afterJobId": "job-a",
+      "date": "2026-01-15",
+      "amountCents": 3000000,
+      "note": "离职补偿"
+    }
+  ]
+}

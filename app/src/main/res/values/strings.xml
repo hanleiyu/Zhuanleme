@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">赚了么</string>
+    <string name="widget_title">今日已赚</string>
+    <string name="widget_description">在桌面显示今日已赚和当天进度</string>
+    <string name="widget_progress_label">日薪进度</string>
+</resources>

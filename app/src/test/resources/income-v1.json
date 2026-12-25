@@ -1,0 +1,86 @@
+{
+    "version": 1,
+    "jobs": [
+        {
+            "id": "job-a",
+            "name": "公司A",
+            "title": "设计师",
+            "startDate": "2025-01-02",
+            "endDate": "2025-12-31",
+            "workHours": {
+                "start": "09:00",
+                "end": "18:00",
+                "lunchStart": "12:00",
+                "lunchEnd": "13:00"
+            },
+            "salaries": [
+                {
+                    "month": "2025-01",
+                    "amountCents": 1000000,
+                    "isActual": true,
+                    "paidDate": null
+                },
+                {
+                    "month": "2025-02",
+                    "amountCents": 1050050,
+                    "isActual": true,
+                    "paidDate": "2025-03-04"
+                }
+            ]
+        },
+        {
+            "id": "job-b",
+            "name": "公司B",
+            "title": "工程师",
+            "startDate": "2026-03-09",
+            "endDate": null,
+            "workHours": {
+                "start": "10:00",
+                "end": "19:30",
+                "lunchStart": "12:30",
+                "lunchEnd": "14:00"
+            },
+            "salaries": [
+                {
+                    "month": "2026-03",
+                    "amountCents": 1400000,
+                    "isActual": true,
+                    "paidDate": null
+                },
+                {
+                    "month": "2026-04",
+                    "amountCents": 2000000,
+                    "isActual": false,
+                    "paidDate": null
+                }
+            ]
+        }
+    ],
+    "bonuses": [
+        {
+            "id": "bonus-1",
+            "jobId": "job-a",
+            "date": "2025-06-13",
+            "amountCents": 50000,
+            "note": "项目奖",
+            "attributionYear": null
+        },
+        {
+            "id": "bonus-2",
+            "jobId": "job-a",
+            "date": "2026-01-09",
+            "amountCents": 2480000,
+            "note": "",
+            "attributionYear": 2025
+        }
+    ],
+    "severances": [
+        {
+            "id": "severance-1",
+            "afterJobId": "job-a",
+            "date": "2026-01-30",
+            "amountCents": 4000000,
+            "note": "离职补偿"
+        }
+    ]
+}
