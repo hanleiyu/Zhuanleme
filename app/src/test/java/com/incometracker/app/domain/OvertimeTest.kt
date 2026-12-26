@@ -149,12 +149,11 @@ class OvertimeTest {
     // region Estimated salary
 
     @Test
-    fun `full Saturday adds one previous-month daily wage to an estimate`() {
+    fun `estimate copies previous monthly total and spreads it over this month including overtime days`() {
         val job = estimated(saturdays)
         val engine = engine(job)
-        val februaryWork = engine.workIn(job, february.month)
         val marchWork = engine.workIn(job, march)
-        val daily = 35000.0 / februaryWork.workedDays
+        val daily = 35000.0 / marchWork.workedDays
         assertEquals(26, marchWork.workedDays)
         assertEquals(daily, engine.baseDailyWage(job, march), 1e-9)
         assertEquals(daily, engine.day(date("2026-03-09")).total, 1e-9)
@@ -162,10 +161,9 @@ class OvertimeTest {
 
         val salary = engine.salaryFor(job, march)!!
         assertFalse(salary.isActual)
-        assertEquals(Math.round(3_000_000.0 * marchWork.workedDays / februaryWork.workedDays), salary.netAmountCents)
-        assertEquals(Math.round(3_500_000.0 * marchWork.workedDays / februaryWork.workedDays), salary.totalCents)
-        assertEquals(salary.totalCents - salary.netAmountCents, salary.housingFundCents)
-        assertTrue(salary.housingFundCents > 0)
+        assertEquals(3_000_000L, salary.netAmountCents)
+        assertEquals(3_500_000L, salary.totalCents)
+        assertEquals(500_000L, salary.housingFundCents)
         assertEquals(0L, salary.overtimeCents)
         assertEquals(salary.totalCents / 100.0, engine.sum(march), 0.05)
         assertEquals(salary.totalCents, engine.totals(SummaryFilter.MONTH).salaryCents)
@@ -189,8 +187,7 @@ class OvertimeTest {
     fun `evening overtime adds no extra pay and no day to an estimate`() {
         val job = estimated(evenings)
         val engine = engine(job)
-        val februaryWork = engine.workIn(job, february.month)
-        val daily = 35000.0 / februaryWork.workedDays
+        val daily = 35000.0 / engine.workIn(job, march).workedDays
         assertEquals(0, engine.workIn(job, march).extraDays)
         assertEquals(daily, engine.day(date("2026-03-09")).total, 1e-9)
         assertEquals(0L, engine.salaryFor(job, march)!!.overtimeCents)
@@ -214,7 +211,7 @@ class OvertimeTest {
         val job = estimated(saturdays)
         val bonus = Bonus("bonus", job.id, date("2026-03-20"), 1000000, attributionYear = 2026)
         val engine = IncomeEngine(AppData(jobs = listOf(job), bonuses = listOf(bonus)), today)
-        val daily = 35000.0 / engine.workIn(job, february.month).workedDays
+        val daily = 35000.0 / engine.workIn(job, march).workedDays
         val share = 10000.0 / engine.workdaysInYear(job, 2026)
         assertEquals(daily + share, engine.day(date("2026-03-09")).total, 1e-9)
         assertEquals(daily, engine.day(date("2026-03-07")).total, 1e-9)
@@ -229,7 +226,7 @@ class OvertimeTest {
 
     @Test
     fun `overtime Saturday counts up like a workday`() {
-        val estimatedDaily = 35000.0 / engine(estimated(saturdays)).workIn(estimated(saturdays), february.month).workedDays
+        val estimatedDaily = 35000.0 / engine(estimated(saturdays)).workIn(estimated(saturdays), march).workedDays
         for ((job, target) in listOf(estimated(saturdays) to estimatedDaily, actual(saturdays) to 35000.0 / 26)) {
             val expected = mapOf(
                 "08:00" to (WorkStatus.NotStarted to 0.0),
@@ -253,7 +250,7 @@ class OvertimeTest {
     @Test
     fun `month so far includes earlier Saturdays`() {
         val job = snapshot(estimated(saturdays), "19:00").jobs.single()
-        val daily = 35000.0 / engine(estimated(saturdays)).workIn(estimated(saturdays), february.month).workedDays
+        val daily = 35000.0 / engine(estimated(saturdays)).workIn(estimated(saturdays), march).workedDays
         assertEquals(22 to 4, job.monthWorkdays to job.monthExtraDays)
         assertEquals(12 * daily, job.earnedThisMonth, 1e-6) // 10 workdays, the 7th and the 14th
     }
@@ -262,7 +259,7 @@ class OvertimeTest {
     fun `workday with an evening shift`() {
         val monday = LocalDateTime.of(2026, 3, 9, 21, 30)
         val snapshot = engine(estimated(evenings), monday.toLocalDate()).todaySnapshot(monday)
-        val daily = 35000.0 / engine(estimated(evenings)).workIn(estimated(evenings), february.month).workedDays
+        val daily = 35000.0 / engine(estimated(evenings)).workIn(estimated(evenings), march).workedDays
         assertEquals(WorkStatus.Working(evenings.segments.single()), snapshot.status)
         assertEquals(8.5, snapshot.workedHours, 1e-9)
         assertEquals(daily * 8.5 / 9.5, snapshot.earned, 1e-9)

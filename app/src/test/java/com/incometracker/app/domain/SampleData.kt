@@ -6,7 +6,7 @@ import java.time.YearMonth
 
 /**
  * Invented data that touches every rule. As of 2026-12-23 company B's December is estimated from
- * November's ¥19,000 net + ¥4,000 housing fund over 21 workdays: ¥1,095.24 a day.
+ * November's ¥19,000 net + ¥4,000 housing fund as a fixed ¥23,000 month, ¥1,000 a day over 23 workdays.
  */
 object SampleData {
     const val A = "job-a"
@@ -53,7 +53,7 @@ object SampleData {
         ),
     )
 
-    /** Every Saturday since May, as long as a normal day: ¥1,000 more for each. */
+    /** Every Saturday since May, worked like a normal day. */
     val SATURDAYS = OvertimeRule(
         id = "saturdays",
         startDate = LocalDate.of(2026, 5, 9),

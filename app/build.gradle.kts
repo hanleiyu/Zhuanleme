@@ -13,8 +13,8 @@ android {
         applicationId = "com.incometracker.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.2.9"
+        versionCode = 16
+        versionName = "1.2.11"
     }
 
     signingConfigs {

@@ -12,6 +12,7 @@ import androidx.activity.viewModels
 import com.incometracker.app.ui.AppRoot
 import com.incometracker.app.ui.IncomeViewModel
 import com.incometracker.app.ui.theme.IncomeTheme
+import com.incometracker.app.widget.EarnedWidgetRefresh
 import com.incometracker.app.widget.EarnedWidgetUpdater
 import java.util.Locale
 
@@ -40,6 +41,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        EarnedWidgetUpdater.updateAll(this)
+        if (EarnedWidgetRefresh.hasWidgets(this)) {
+            EarnedWidgetRefresh.recover(this, replaceWork = true)
+        } else {
+            EarnedWidgetUpdater.updateAll(this)
+        }
     }
 }

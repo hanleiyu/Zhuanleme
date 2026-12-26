@@ -66,9 +66,9 @@ private fun breakdown(salary: MonthSalary): String? {
         val from = "${basis.month.year}年${basis.month.monthValue}月"
         val source = if (basis.isFallback) "上月无实发，用$from" else "上月 $from"
         return if (salary.housingFundCents > 0 || basis.housingFundCents > 0) {
-            "按${source}实发 + 公积金折算"
+            "按${source}实发 + 公积金"
         } else {
-            "按${source}实发折算"
+            "按${source}实发"
         }
     }
     if (salary.totalCents == salary.netAmountCents) return null

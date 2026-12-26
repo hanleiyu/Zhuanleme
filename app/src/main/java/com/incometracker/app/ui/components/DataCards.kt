@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,9 +31,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.incometracker.app.ui.IncomeViewModel
 import com.incometracker.app.ui.Sheet
 import com.incometracker.app.ui.theme.AppColors
+import com.incometracker.app.widget.WidgetBackgroundAccess
 
 private const val BACKUP_NAME = "赚了么-备份.txt"
 
@@ -98,6 +106,56 @@ fun DataCard(viewModel: IncomeViewModel) {
             FilledAction("导出数据", { viewModel.pickDocument { export.launch(BACKUP_NAME) } }, Modifier.weight(1f))
             OutlinedAction("导入数据", import, Modifier.weight(1f))
         }
+        WidgetBackgroundRows()
+    }
+}
+
+@Composable
+private fun WidgetBackgroundRows() {
+    val context = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    val needsAlarm = remember(tick) { WidgetBackgroundAccess.needsExactAlarm(context) }
+    val needsBattery = remember(tick) { WidgetBackgroundAccess.needsUnrestrictedBattery(context) }
+    if (!needsAlarm && !needsBattery) return
+    Column(
+        Modifier.padding(top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (needsAlarm) {
+            BackgroundActionRow(
+                label = "精确闹钟未开启",
+                action = "去开启",
+                tag = "exact-alarm-settings",
+                onClick = { WidgetBackgroundAccess.openExactAlarmSettings(context) },
+            )
+        }
+        if (needsBattery) {
+            BackgroundActionRow(
+                label = "后台被省电限制",
+                action = "去设置",
+                tag = "battery-settings",
+                onClick = { WidgetBackgroundAccess.openBatterySettings(context) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun BackgroundActionRow(label: String, action: String, tag: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        Arrangement.SpaceBetween,
+        Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = AppColors.TextPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+        )
+        OutlinedAction(action, onClick, Modifier.testTag(tag))
     }
 }
 

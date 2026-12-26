@@ -1,12 +1,10 @@
 package com.incometracker.app
 
 import android.app.Application
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import com.incometracker.app.data.IncomeRepository
-import com.incometracker.app.widget.EarnedWidgetAlarms
-import com.incometracker.app.widget.EarnedWidgetProvider
+import com.incometracker.app.widget.EarnedWidgetRefresh
 import com.incometracker.app.widget.EarnedWidgetUpdater
+import com.incometracker.app.widget.EarnedWidgetWake
 import java.io.File
 
 class IncomeApplication : Application() {
@@ -16,12 +14,11 @@ class IncomeApplication : Application() {
         }
     }
 
+    private val wakeReceiver = EarnedWidgetWake.Receiver()
+
     override fun onCreate() {
         super.onCreate()
-        val ids = AppWidgetManager.getInstance(this)
-            .getAppWidgetIds(ComponentName(this, EarnedWidgetProvider::class.java))
-        if (ids.isEmpty()) return
-        EarnedWidgetAlarms.schedule(this)
-        EarnedWidgetUpdater.updateAll(this)
+        EarnedWidgetWake.register(this, wakeReceiver)
+        EarnedWidgetRefresh.recoverIfPinned(this, replaceWork = true)
     }
 }

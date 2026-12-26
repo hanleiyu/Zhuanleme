@@ -72,7 +72,7 @@ fun JobDialog(engine: IncomeEngine, viewModel: IncomeViewModel, sheet: Sheet.Job
         if (!isPresent) DateField("离职日期（最后一天）", endDate, { endDate = it })
         if (sheet.jobId == null) {
             AmountInput("底薪（税前约定，选填）", baseSalary, { baseSalary = it }, Modifier.testTag("base-salary"))
-            BodyText("底薪只是记录，预估到手要用已录入的实发折算日薪，不会拿底薪来算。")
+            BodyText("底薪只是记录，预估到手按已录入的实发 + 公积金，不会拿底薪来算。")
         }
         SegmentsEditor(segments) { segments = it }
         if (sheet.jobId != null) {

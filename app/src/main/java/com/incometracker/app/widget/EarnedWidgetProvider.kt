@@ -1,5 +1,6 @@
 package com.incometracker.app.widget
 
+import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -41,24 +42,30 @@ class EarnedWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         when (intent.action) {
             ACTION_REFRESH,
+            ACTION_MIUI_UPDATE,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_USER_UNLOCKED,
+            ACTION_QUICKBOOT,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
             -> {
-                EarnedWidgetUpdater.updateAll(context)
-                EarnedWidgetScheduler.ensure(
-                    context,
-                    replace = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED,
-                )
-                EarnedWidgetAlarms.schedule(context)
+                val replaceWork = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+                    intent.action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ||
+                    intent.action == Intent.ACTION_BOOT_COMPLETED ||
+                    intent.action == Intent.ACTION_USER_UNLOCKED ||
+                    intent.action == ACTION_QUICKBOOT
+                EarnedWidgetRefresh.recover(context, replaceWork = replaceWork)
             }
         }
     }
 
     companion object {
         const val ACTION_REFRESH = "com.incometracker.app.widget.REFRESH"
+        const val ACTION_MIUI_UPDATE = "miui.appwidget.action.APPWIDGET_UPDATE"
+        const val ACTION_QUICKBOOT = "android.intent.action.QUICKBOOT_POWERON"
 
         fun refreshAll(context: Context) = EarnedWidgetUpdater.updateAll(context)
     }

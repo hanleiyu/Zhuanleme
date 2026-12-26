@@ -152,7 +152,7 @@ private fun SalaryForm(engine: IncomeEngine, viewModel: IncomeViewModel, sheet: 
             },
             onDelete = record?.let { { viewModel.submit(sheet) { data -> data.deleteSalary(jobId, month) } } },
             deleteMessage = if (job.isOngoing(engine.today)) {
-                "删除 ${month.full()} 的记录后，该月会按上月实发 + 公积金折算日薪预估。"
+                "删除 ${month.full()} 的记录后，该月会按上月实发 + 公积金预估。"
             } else {
                 "删除 ${month.full()} 的记录后，该月不再计入工资。"
             },

@@ -41,7 +41,7 @@ class EarnedWidgetTest {
     private val context = ApplicationProvider.getApplicationContext<IncomeApplication>()
     private val sample = SampleData.create()
     private val working = LocalDateTime.of(2026, 12, 23, 14, 30)
-    private val daily = 23_000.0 / 21
+    private val daily = 23_000.0 / 23
 
     @Before
     fun workManager() {
@@ -91,7 +91,7 @@ class EarnedWidgetTest {
     @Test
     fun `unentered month uses previous-month daily wage not base salary`() {
         val state = EarnedWidgetUpdater.stateFrom(sample, working)
-        assertEquals(23_000.0 / 21, state.targetYuan, 1e-9)
+        assertEquals(23_000.0 / 23, state.targetYuan, 1e-9)
         assertTrue(state.targetYuan < 1_600.0) // 底薪 16000 would be far larger per day
         val november = IncomeEngine(sample, working.toLocalDate())
             .salaryFor(sample.jobs[1], java.time.YearMonth.of(2026, 11))!!

@@ -171,17 +171,16 @@ class IncomeEngineTest {
     // region Estimated and actual salary
 
     @Test
-    fun `month without a record uses previous month net plus housing over worked days`() {
+    fun `month without a record copies previous month net plus housing as a fixed total`() {
         val salary = engine.salaryFor(b, december)!!
         assertFalse(salary.isActual)
-        assertEquals(2_080_952L, salary.netAmountCents)
-        assertEquals(438_096L, salary.housingFundCents)
-        assertEquals(2_519_048L, salary.totalCents)
+        assertEquals(1_900_000L, salary.netAmountCents)
+        assertEquals(400_000L, salary.housingFundCents)
+        assertEquals(2_300_000L, salary.totalCents)
         assertEquals(salary.netAmountCents + salary.housingFundCents, salary.baseCents)
         assertEquals(0L, salary.overtimeCents)
-        assertEquals(Math.round(2_300_000.0 * 23 / 21), salary.totalCents)
         assertEquals(date("2027-01-05"), salary.paidDate)
-        assertEquals(23000.0 / 21, engine.baseDailyWage(b, december), 1e-9)
+        assertEquals(23_000.0 / 23, engine.baseDailyWage(b, december), 1e-9)
         assertEquals(21, engine.workIn(b, month("2026-11")).workedDays)
         assertEquals(23, engine.workIn(b, december).workedDays)
         assertTrue(engine.salaryFor(b, month("2026-11"))!!.isActual)
@@ -194,6 +193,8 @@ class IncomeEngineTest {
         assertTrue(note, "上月没有录入" !in note)
         assertTrue(note, "公积金" in note)
         assertTrue(note, "不含公积金" !in note)
+        assertTrue(note, "× 本月" !in note)
+        assertTrue(note, "÷ 本月 23 个计薪日" in note)
     }
 
     @Test
@@ -214,21 +215,40 @@ class IncomeEngineTest {
         val engine = IncomeEngine(AppData(jobs = listOf(job)), today)
         assertEquals(25, engine.workIn(job, november).workedDays)
         assertEquals(27, engine.workIn(job, december).workedDays)
-        assertEquals((32_000.0 + 8_000.0) / 25, engine.baseDailyWage(job, december), 1e-9)
+        assertEquals((32_000.0 + 8_000.0) / 27, engine.baseDailyWage(job, december), 1e-9)
         val salary = engine.salaryFor(job, december)!!
         assertFalse(salary.isActual)
-        assertEquals(3_456_000L, salary.netAmountCents)
-        assertEquals(864_000L, salary.housingFundCents)
-        assertEquals(4_320_000L, salary.totalCents)
-        assertEquals(Math.round(4_000_000.0 * 27 / 25), salary.totalCents)
+        assertEquals(3_200_000L, salary.netAmountCents)
+        assertEquals(800_000L, salary.housingFundCents)
+        assertEquals(4_000_000L, salary.totalCents)
         assertEquals(0L, salary.overtimeCents)
-        assertEquals(43_200.0, salary.totalCents / 100.0, 1e-9)
+        assertEquals(40_000.0, salary.totalCents / 100.0, 1e-9)
         assertEquals(november, salary.estimate!!.month)
         assertEquals(800_000L, salary.estimate!!.housingFundCents)
         assertEquals(3500000L, job.baseSalaryFor(december)!!.amountCents)
         assertEquals(3_200_000L, engine.salaryFor(job, november)!!.netAmountCents)
         assertEquals(800_000L, engine.salaryFor(job, november)!!.housingFundCents)
         assertTrue(engine.salaryFor(job, november)!!.isActual)
+    }
+
+    @Test
+    fun `mid-month leave takes a workday fraction of the previous monthly total`() {
+        val job = Job(
+            "job", "公司C", "", LocalDate.of(2026, 3, 1),
+            endDate = LocalDate.of(2026, 12, 15),
+            salaries = listOf(SalaryRecord(month("2026-11"), 3_000_000, 500_000)),
+        )
+        val stillEmployed = LocalDate.of(2026, 12, 10)
+        val engine = IncomeEngine(AppData(jobs = listOf(job)), stillEmployed)
+        val full = ChinaWorkCalendar.countWorkdays(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31))
+        val partial = engine.workdaysInMonth(job, december)
+        assertTrue(partial in 1 until full)
+        val salary = engine.salaryFor(job, december)!!
+        assertFalse(salary.isActual)
+        assertEquals(Math.round(3_500_000.0 * partial / full), salary.totalCents)
+        assertEquals(Math.round(3_000_000.0 * partial / full), salary.netAmountCents)
+        val days = engine.workIn(job, december).workedDays
+        assertEquals(salary.totalCents.centsToYuan() / days, engine.baseDailyWage(job, december), 1e-9)
     }
 
     @Test
@@ -335,7 +355,7 @@ class IncomeEngineTest {
 
     @Test
     fun `today calendar and summary share the housing-inclusive estimate`() {
-        val daily = 23000.0 / 21
+        val daily = 23000.0 / 23
         val salary = engine.salaryFor(b, december)!!
         assertEquals(daily, engine.baseDailyWage(b, december), 1e-9)
         assertEquals(daily, engine.day(today).wage, 1e-9)
@@ -344,9 +364,9 @@ class IncomeEngineTest {
         assertEquals(daily, done.dailyWage, 1e-9)
         assertEquals(daily, done.earned, 1e-9)
         assertEquals(daily, done.target, 1e-9)
-        assertEquals(2_519_048L, salary.totalCents)
-        assertEquals(438_096L, salary.housingFundCents)
-        assertEquals(CategoryTotals(2_519_048, 0, 0, housingFundCents = 438_096), engine.totals(SummaryFilter.MONTH))
+        assertEquals(2_300_000L, salary.totalCents)
+        assertEquals(400_000L, salary.housingFundCents)
+        assertEquals(CategoryTotals(2_300_000, 0, 0, housingFundCents = 400_000), engine.totals(SummaryFilter.MONTH))
         val card = engine.stages().filterIsInstance<Stage.Work>().first { it.job.id == SampleData.B }
         assertEquals(card.monthlyCents, salary.totalCents)
         assertEquals(daily / 8, done.hourlyWage, 1e-9)
@@ -355,7 +375,7 @@ class IncomeEngineTest {
     @Test
     fun `today at half past two`() {
         val snapshot = snapshot("2026-12-23T14:30:00")
-        val daily = 23000.0 / 21
+        val daily = 23000.0 / 23
         assertEquals(daily, snapshot.dailyWage, 1e-9)
         assertEquals(daily / 8, snapshot.hourlyWage, 1e-9)
         assertEquals(4.5, snapshot.workedHours, 1e-9)
@@ -368,7 +388,7 @@ class IncomeEngineTest {
 
     @Test
     fun `before work, on a break and after work`() {
-        val daily = 23000.0 / 21
+        val daily = 23000.0 / 23
         assertEquals(0.0, snapshot("2026-12-23T08:30:00").earned, 0.0)
         assertEquals(daily * 7 / 8, snapshot("2026-12-23T17:30:00").earned, 1e-9)
         assertEquals(daily, snapshot("2026-12-23T19:00:00").earned, 1e-9)
@@ -390,7 +410,7 @@ class IncomeEngineTest {
             salaries = listOf(SalaryRecord(december, 460000)),
         )
         val both = IncomeEngine(sample.upsertJob(evening), today).todaySnapshot(today.atTime(21, 0))
-        val daily = 23000.0 / 21
+        val daily = 23000.0 / 23
         val eveningDaily = 4600.0 / 23
         assertEquals((daily + eveningDaily) / 10.5, both.hourlyWage, 1e-9)
         assertEquals(daily + eveningDaily * (1.0 / 2.5), both.earned, 1e-9)
@@ -404,7 +424,7 @@ class IncomeEngineTest {
         assertEquals(0.0, saturday.earned, 0.0)
         assertEquals(0.0, saturday.target, 0.0)
         assertEquals(0.0, saturday.fraction, 0.0)
-        val daily = 23000.0 / 21
+        val daily = 23000.0 / 23
         assertEquals(daily, saturday.dailyWage, 1e-9)
         assertEquals(daily / 8, saturday.hourlyWage, 1e-9)
         assertNull(saturday.status)
@@ -462,14 +482,14 @@ class IncomeEngineTest {
 
     @Test
     fun `totals for every filter`() {
-        val all = CategoryTotals(35_739_048, 2_530_000, 4_000_000, housingFundCents = 4_958_096)
+        val all = CategoryTotals(35_520_000, 2_530_000, 4_000_000, housingFundCents = 4_920_000)
         assertEquals(all, engine.totals(SummaryFilter.ALL))
-        assertEquals(42_269_048L, all.totalCents)
+        assertEquals(42_050_000L, all.totalCents)
         assertEquals(
-            CategoryTotals(22_419_048, 2_480_000, 4_000_000, housingFundCents = 3_638_096),
+            CategoryTotals(22_200_000, 2_480_000, 4_000_000, housingFundCents = 3_600_000),
             engine.totals(SummaryFilter.YEAR),
         )
-        assertEquals(CategoryTotals(2_519_048, 0, 0, housingFundCents = 438_096), engine.totals(SummaryFilter.MONTH))
+        assertEquals(CategoryTotals(2_300_000, 0, 0, housingFundCents = 400_000), engine.totals(SummaryFilter.MONTH))
     }
 
     @Test
@@ -487,8 +507,8 @@ class IncomeEngineTest {
         val (current, gap, former) = engine.stages()
         current as Stage.Work
         assertTrue(current.isOngoing && current.isEstimated)
-        assertEquals(22_419_048L, current.totalCents)
-        assertEquals(2_519_048L, current.monthlyCents)
+        assertEquals(22_200_000L, current.totalCents)
+        assertEquals(2_300_000L, current.monthlyCents)
         assertEquals(current.totalCents.centsToYuan() / current.workedDays, current.rate.total, 1e-9)
         assertEquals(current.totalCents.centsToYuan() / (current.workedSeconds / 3600.0), current.hourly.total, 1e-9)
 
@@ -511,8 +531,8 @@ class IncomeEngineTest {
     fun `ongoing summary rates use cumulative total not this month's estimate`() {
         val live = engine.rateOn(b, today)
         val liveHourly = engine.hourlyRateOn(b, today)
-        assertEquals(23000.0 / 21, live.total, 1e-9)
-        assertEquals(2_519_048 / 100.0 / (23 * 8), liveHourly.total, 1e-9)
+        assertEquals(23000.0 / 23, live.total, 1e-9)
+        assertEquals(2_300_000 / 100.0 / (23 * 8), liveHourly.total, 1e-9)
 
         val card = engine.stages().filterIsInstance<Stage.Work>().first { it.job.id == SampleData.B }
         assertTrue(card.isOngoing)

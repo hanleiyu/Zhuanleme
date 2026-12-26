@@ -106,8 +106,8 @@ class AppFlowTest {
 
     private val data get() = repository.data.value!!
     private val engine get() = IncomeEngine(data, now.toLocalDate())
-    private val decemberDaily = 23_000.0 / 21
-    private val decemberEstimate = Money.format(2_519_048)
+    private val decemberDaily = 23_000.0 / 23
+    private val decemberEstimate = Money.format(2_300_000)
 
     @Before
     fun setUp() {
@@ -273,9 +273,9 @@ class AppFlowTest {
     fun `summary screen`() {
         launch()
         clickText("汇总")
-        compose.onNodeWithTag("total").assertTextEquals("422,690.48")
-        compose.onNodeWithTag("housing-fund-total").assertTextEquals("含公积金 ¥49,580.96")
-        compose.onNodeWithText("¥357,390.48").assertExists()
+        compose.onNodeWithTag("total").assertTextEquals("420,500.00")
+        compose.onNodeWithTag("housing-fund-total").assertTextEquals("含公积金 ¥49,200")
+        compose.onNodeWithText("¥355,200").assertExists()
         compose.onNodeWithText("¥1,290.32").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("31 天").assertIsDisplayed()
         assertNoForbiddenLabels()
@@ -285,7 +285,7 @@ class AppFlowTest {
         val aCard = engine.stages().filterIsInstance<Stage.Work>().first { it.job.id == SampleData.A }
         compose.onNodeWithText(Money.formatExact(aCard.hourly.total)).performScrollTo()
         listOf(
-            "¥224,190.48", Money.formatExact(bCard.rate.total), Money.formatExact(bCard.hourly.total),
+            "¥222,000", Money.formatExact(bCard.rate.total), Money.formatExact(bCard.hourly.total),
             "¥158,500", Money.formatExact(aCard.rate.total), Money.formatExact(aCard.hourly.total),
         ).forEach { compose.onNodeWithText(it).assertExists() }
         compose.onAllNodesWithText("累计").assertCountEquals(4)
@@ -308,9 +308,9 @@ class AppFlowTest {
         screenshot("06-summary-bottom")
 
         compose.onNodeWithText("今年").performScrollTo().performClick()
-        compose.onNodeWithTag("total").assertTextEquals("288,990.48")
+        compose.onNodeWithTag("total").assertTextEquals("286,800.00")
         clickText("本月")
-        compose.onNodeWithTag("total").assertTextEquals("25,190.48")
+        compose.onNodeWithTag("total").assertTextEquals("23,000.00")
     }
 
     @Test
@@ -355,7 +355,7 @@ class AppFlowTest {
         clickText("调薪")
         compose.onNodeWithText("公司B · 月薪记录").assertIsDisplayed()
         screenshot("08-salary-list")
-        compose.onNodeWithText("按上月 2026年11月实发 + 公积金折算").assertIsDisplayed()
+        compose.onNodeWithText("按上月 2026年11月实发 + 公积金").assertIsDisplayed()
         clickText("2026年10月")
         compose.onNodeWithTag("salary-total").assertTextEquals("¥24,000")
         compose.onNodeWithTag("amount").performTextReplacement("18000")
@@ -432,7 +432,7 @@ class AppFlowTest {
         assertEquals("新公司", added.name)
         assertEquals(1_800_000L, added.baseSalaryPeriods.single().amountCents)
         assertTrue(added.salaries.isEmpty())
-        assertEquals(2_519_048L, engine.totals(SummaryFilter.MONTH).salaryCents)
+        assertEquals(2_300_000L, engine.totals(SummaryFilter.MONTH).salaryCents)
 
         clickText("编辑")
         screenshot("11-edit-job")
@@ -527,10 +527,10 @@ class AppFlowTest {
         clickText("日历")
         compose.onNodeWithText("本月 23 个工作日").assertIsDisplayed()
         compose.onNodeWithText("加班 4 天").assertIsDisplayed()
-        compose.onNodeWithTag("month-income").assertTextEquals("月入 ¥24,840")
-        compose.onNode(hasContentDescription("12月26日 周六 ¥920 加班")).assertIsDisplayed()
+        compose.onNodeWithTag("month-income").assertTextEquals("月入 ¥23,000")
+        compose.onNode(hasContentDescription("12月26日 周六 ¥852 加班")).assertIsDisplayed()
         compose.onNode(hasContentDescription("12月27日 周日 休")).assertIsDisplayed()
-        compose.onNode(hasContentDescription("12月23日 周三 ¥920")).assertIsDisplayed()
+        compose.onNode(hasContentDescription("12月23日 周三 ¥852")).assertIsDisplayed()
         screenshot("40-calendar-overtime-saturday")
 
         clickText("录入实发")
@@ -546,7 +546,7 @@ class AppFlowTest {
         compose.onAllNodesWithText("日薪").assertCountEquals(4)
         compose.onAllNodesWithText("时薪").assertCountEquals(4)
         compose.onAllNodesWithText("本月加班天数").assertCountEquals(0)
-        compose.onNodeWithTag("total").assertTextEquals("422,340.00")
+        compose.onNodeWithTag("total").assertTextEquals("420,500.00")
         screenshot("39-summary-overtime")
     }
 
@@ -556,7 +556,7 @@ class AppFlowTest {
         launch(SampleData.withSaturdays())
         compose.onNodeWithTag("overtime").assertTextEquals("加班日")
         compose.onNodeWithTag("status").assertTextEquals("工作中 13:00-18:00")
-        compose.onNodeWithTag("earned").assertTextEquals("517.50")
+        compose.onNodeWithTag("earned").assertTextEquals(Money.formatNumber(23_000.0 / 27 * 4.5 / 8))
         compose.onNodeWithText("今日 8 小时").assertIsDisplayed()
         compose.onNodeWithText("23 + 4 天").assertIsDisplayed()
         screenshot("41-today-overtime-saturday")
@@ -698,7 +698,7 @@ class AppFlowTest {
             listOf("text/plain", "application/json", "*/*"),
             requests.single().getStringArrayExtra(Intent.EXTRA_MIME_TYPES)!!.toList(),
         )
-        listOf("2 个", "21 个月", "2 笔", "¥422,690.48").forEach {
+        listOf("2 个", "21 个月", "2 笔", "¥420,500").forEach {
             assertTrue(it, compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty())
         }
         screenshot("35-import-confirm")
@@ -715,7 +715,7 @@ class AppFlowTest {
         clickText("日历")
         compose.onNodeWithTag("month-income").assertTextEquals("月入 $decemberEstimate")
         clickText("汇总")
-        compose.onNodeWithTag("total").assertTextEquals("422,690.48")
+        compose.onNodeWithTag("total").assertTextEquals("420,500.00")
         assertEquals(SampleData.create(), reopened())
     }
 

@@ -99,7 +99,7 @@ fun BaseSalaryDialog(engine: IncomeEngine, viewModel: IncomeViewModel, sheet: Sh
         if (existing == null) "添加底薪" else "编辑底薪",
         onClose = { viewModel.close(sheet) },
     ) {
-        BodyText("底薪是劳动合同里的约定数字，和公积金缴费基数有关。预估到手工资只用已录入的实发，不会拿底薪来算。")
+        BodyText("底薪是劳动合同里的约定数字，和公积金缴费基数有关。预估到手工资只用已录入的实发 + 公积金，不会拿底薪来算。")
         MonthField("从哪个月开始", startMonth, currentMonth, { startMonth = it })
         AmountInput("底薪（税前约定）", amount, { amount = it }, Modifier.testTag("base-salary"))
         FormFooter(

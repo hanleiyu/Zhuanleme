@@ -6,8 +6,9 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 /**
- * Where an unentered month's daily wage came from: a previous month's entered net + housing
- * fund, divided by that month's worked days (normal workdays plus overtime days).
+ * Where an unentered month's monthly total came from: a previous month's entered net + housing
+ * fund, copied as a fixed amount. This month's daily wage divides that total by this month's
+ * worked days (normal workdays plus overtime days).
  */
 data class EstimateBasis(
     val month: YearMonth,
@@ -254,12 +255,11 @@ class IncomeEngine(val data: AppData, val today: LocalDate) {
     }
 
     /**
-     * Daily wage = previous entered (net + housing fund) ÷ that month's worked days
-     * (workdays + overtime days). This month = that wage × this month's worked days.
-     * Net and housing are each prorated; housing absorbs the 1-cent remainder so
-     * [MonthSalary.baseCents] equals the rounded daily-rate total. Overtime is not
-     * stacked on top. Falls back to the nearest earlier actual month when last month
-     * has no entered net income. Never uses 底薪.
+     * Unentered months copy the previous entered net + housing fund as a fixed monthly
+     * total. Worked-day counts only split that total into a daily wage. A month that is
+     * only partly employed (joined or left mid-month) takes the same fraction of that
+     * total as its calendar workdays over a full month; overtime days do not raise the
+     * monthly amount. Falls back to the nearest earlier actual month. Never uses 底薪.
      */
     private fun estimateFromPrevious(job: Job, month: YearMonth): MonthSalary? {
         val previous = month.minusMonths(1)
@@ -267,35 +267,39 @@ class IncomeEngine(val data: AppData, val today: LocalDate) {
         val first = firstEarnedMonth(job)
         while (cursor >= first) {
             val record = job.salaryRecord(cursor)
-            if (record != null && record.isActual) {
-                val sourceDays = workIn(job, cursor).workedDays
-                if (sourceDays > 0) {
-                    val thisDays = workIn(job, month).workedDays
-                    val totalCents = prorateCents(record.totalCents, thisDays, sourceDays)
-                    val netCents = prorateCents(record.netAmountCents, thisDays, sourceDays).coerceIn(0, totalCents)
-                    return MonthSalary(
-                        month = month,
-                        netAmountCents = netCents,
-                        housingFundCents = totalCents - netCents,
-                        isActual = false,
-                        paidDate = Payday.forEarnedMonth(month),
-                        estimate = EstimateBasis(
-                            month = cursor,
-                            netAmountCents = record.netAmountCents,
-                            housingFundCents = record.housingFundCents,
-                            workedDays = sourceDays,
-                            isFallback = cursor != previous,
-                        ),
-                    )
-                }
+            if (record != null && record.isActual && workIn(job, cursor).workedDays > 0) {
+                val (netCents, housingCents) = copyMonthlyAmount(job, month, record)
+                return MonthSalary(
+                    month = month,
+                    netAmountCents = netCents,
+                    housingFundCents = housingCents,
+                    isActual = false,
+                    paidDate = Payday.forEarnedMonth(month),
+                    estimate = EstimateBasis(
+                        month = cursor,
+                        netAmountCents = record.netAmountCents,
+                        housingFundCents = record.housingFundCents,
+                        workedDays = workIn(job, cursor).workedDays,
+                        isFallback = cursor != previous,
+                    ),
+                )
             }
             cursor = cursor.minusMonths(1)
         }
         return null
     }
 
-    private fun prorateCents(sourceCents: Long, thisDays: Int, sourceDays: Int): Long =
-        Math.round(sourceCents.toDouble() * thisDays / sourceDays)
+    /** Full months copy [record] as-is; a mid-month join or leave takes a workday fraction. */
+    private fun copyMonthlyAmount(job: Job, month: YearMonth, record: SalaryRecord): Pair<Long, Long> {
+        val fullWorkdays = ChinaWorkCalendar.countWorkdays(month.atDay(1), month.atEndOfMonth())
+        val jobWorkdays = workdaysInMonth(job, month)
+        if (fullWorkdays <= 0 || jobWorkdays >= fullWorkdays) {
+            return record.netAmountCents to record.housingFundCents
+        }
+        val totalCents = Math.round(record.totalCents.toDouble() * jobWorkdays / fullWorkdays)
+        val netCents = Math.round(record.netAmountCents.toDouble() * jobWorkdays / fullWorkdays).coerceIn(0, totalCents)
+        return netCents to (totalCents - netCents)
+    }
 
     /** User-facing explanation of a dynamic estimate, or null when the month is recorded or cannot be estimated. */
     fun estimateNote(job: Job, month: YearMonth): String? {
@@ -303,13 +307,17 @@ class IncomeEngine(val data: AppData, val today: LocalDate) {
         val basis = salary.estimate ?: return null
         val days = workIn(job, month).workedDays
         val from = "${basis.month.year}年${basis.month.monthValue}月"
-        val daily = Money.formatExact(basis.sourceCents.centsToYuan() / basis.workedDays)
+        val daily = if (days == 0) {
+            Money.formatExact(0.0)
+        } else {
+            Money.formatExact(salary.totalCents.centsToYuan() / days)
+        }
         val source = if (basis.housingFundCents > 0) {
             "${Money.format(basis.netAmountCents)} + 公积金 ${Money.format(basis.housingFundCents)}"
         } else {
             Money.format(basis.netAmountCents)
         }
-        val math = "日薪 $daily（$source ÷ ${basis.workedDays} 个计薪日）× 本月 $days 天 = ${Money.format(salary.totalCents)}"
+        val math = "月薪合计 ${Money.format(salary.totalCents)}（$source），日薪 $daily（÷ 本月 $days 个计薪日）"
         return if (basis.isFallback) {
             "上月没有录入实发，按最近的${from}实发计算。$math"
         } else {
@@ -360,9 +368,6 @@ class IncomeEngine(val data: AppData, val today: LocalDate) {
 
     fun baseDailyWage(job: Job, month: YearMonth): Double {
         val salary = salaryFor(job, month) ?: return 0.0
-        salary.estimate?.let { basis ->
-            return if (basis.workedDays == 0) 0.0 else basis.sourceCents.centsToYuan() / basis.workedDays
-        }
         val days = paidDays(job, month)
         return if (days == 0) 0.0 else salary.baseCents.centsToYuan() / days
     }
