@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -82,10 +83,14 @@ fun TodayScreen(engine: IncomeEngine, viewModel: IncomeViewModel) {
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        HeroCard(today)
-        when {
-            today.gap != null -> GapStats(today.gap)
-            engine.jobs.isNotEmpty() -> WorkStats(today)
+        if (today.kind == DayKind.REST && today.gap == null) {
+            RestDayCard()
+        } else {
+            HeroCard(today)
+            when {
+                today.gap != null -> GapStats(today.gap)
+                engine.jobs.isNotEmpty() -> WorkStats(today)
+            }
         }
 
         when {
@@ -105,6 +110,27 @@ fun TodayScreen(engine: IncomeEngine, viewModel: IncomeViewModel) {
                 AddButton("职业", onClick = { viewModel.open(Sheet.JobForm(null)) })
             }
         }
+    }
+}
+
+@Composable
+private fun RestDayCard() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 160.dp)
+            .background(Brush.linearGradient(listOf(Color(0xFFDDF6EA), Color(0xFFF7FDFA))), CardShape)
+            .border(1.dp, AppColors.MintStrong, CardShape)
+            .padding(20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "休息日",
+            Modifier.testTag("rest-day"),
+            color = AppColors.RestText,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 

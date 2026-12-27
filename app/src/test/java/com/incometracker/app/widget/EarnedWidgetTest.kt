@@ -83,9 +83,56 @@ class EarnedWidgetTest {
         val state = EarnedWidgetUpdater.stateFrom(sample, LocalDateTime.of(2026, 12, 26, 10, 0))
         assertEquals(WidgetPillStyle.REST, state.pillStyle)
         assertEquals("休息日", state.statusText)
+        assertTrue(state.restDay)
         assertEquals(0.0, state.earnedYuan, 0.0)
         assertEquals(0.0, state.targetYuan, 0.0)
         assertEquals(0, state.percent)
+    }
+
+    @Test
+    fun `rest day widget is a centered label on every size and opens the app`() {
+        val state = EarnedWidgetUpdater.stateFrom(sample, LocalDateTime.of(2026, 12, 26, 10, 0))
+        val sizes = mapOf(
+            WidgetLayout.STANDARD to (280 to 128),
+            WidgetLayout.WIDE to (280 to 72),
+            WidgetLayout.SQUARE to (140 to 128),
+            WidgetLayout.MINI to (140 to 64),
+        )
+        for (layout in WidgetLayout.entries) {
+            val (width, height) = sizes.getValue(layout)
+            val root = render(state, layout, width, height)
+            assertEquals("$layout", View.GONE, root.findViewById<View>(R.id.widget_content).visibility)
+            val label = root.findViewById<TextView>(R.id.widget_rest_label)
+            assertEquals("$layout", View.VISIBLE, label.visibility)
+            assertEquals("$layout", "休息日", label.text.toString())
+            assertEquals("$layout", 0xFFB45309.toInt(), label.currentTextColor)
+        }
+        render(state).performClick()
+        assertEquals(MainActivityName, shadowOf(context).nextStartedActivity.component?.className)
+    }
+
+    @Test
+    fun `empty rest day widget says 休息日 instead of 暂无工作`() {
+        val state = EarnedWidgetUpdater.stateFrom(AppData(), LocalDateTime.of(2026, 12, 26, 10, 0))
+        assertTrue(state.restDay)
+        assertEquals("休息日", state.statusText)
+        val root = render(state)
+        assertEquals("休息日", root.findViewById<TextView>(R.id.widget_rest_label).text.toString())
+        assertEquals(View.GONE, root.findViewById<View>(R.id.widget_content).visibility)
+    }
+
+    @Test
+    fun `unemployed rest day widget still shows zero and the rest pill`() {
+        val state = EarnedWidgetUpdater.stateFrom(sample, LocalDateTime.of(2026, 1, 24, 10, 0))
+        assertFalse(state.restDay)
+        assertEquals(WidgetPillStyle.REST, state.pillStyle)
+        assertEquals("休息日", state.statusText)
+        assertEquals(0.0, state.earnedYuan, 0.0)
+        val root = render(state)
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.widget_content).visibility)
+        assertEquals(View.GONE, root.findViewById<View>(R.id.widget_rest_label).visibility)
+        assertEquals("休息日", root.findViewById<TextView>(R.id.widget_status).text.toString())
+        assertEquals("0.00", root.findViewById<TextView>(R.id.widget_amount).text.toString())
     }
 
     @Test
@@ -405,7 +452,11 @@ class EarnedWidgetTest {
         screenshot("widget-working-square", workingState, WidgetLayout.SQUARE, 140, 128)
         screenshot("widget-working-mini", workingState, WidgetLayout.MINI, 140, 64)
         screenshot("widget-after-work", EarnedWidgetUpdater.stateFrom(sample, LocalDateTime.of(2026, 12, 23, 19, 0)))
-        screenshot("widget-rest-day", EarnedWidgetUpdater.stateFrom(sample, LocalDateTime.of(2026, 12, 26, 10, 0)))
+        val restDay = EarnedWidgetUpdater.stateFrom(sample, LocalDateTime.of(2026, 12, 26, 10, 0))
+        screenshot("widget-rest-day", restDay)
+        screenshot("widget-rest-day-wide", restDay, WidgetLayout.WIDE, 280, 72)
+        screenshot("widget-rest-day-square", restDay, WidgetLayout.SQUARE, 140, 128)
+        screenshot("widget-rest-day-mini", restDay, WidgetLayout.MINI, 140, 64)
         screenshot("widget-empty", EarnedWidgetUpdater.stateFrom(AppData(), working))
     }
 

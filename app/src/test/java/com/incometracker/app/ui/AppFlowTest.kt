@@ -36,6 +36,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.incometracker.app.data.Backup
 import com.incometracker.app.data.IncomeRepository
 import com.incometracker.app.domain.AppData
+import com.incometracker.app.domain.Bonus
 import com.incometracker.app.domain.IncomeEngine
 import com.incometracker.app.domain.Money
 import com.incometracker.app.domain.OvertimeRule
@@ -43,6 +44,7 @@ import com.incometracker.app.domain.SalaryRecord
 import com.incometracker.app.domain.SampleData
 import com.incometracker.app.domain.SummaryFilter
 import com.incometracker.app.domain.Stage
+import com.incometracker.app.domain.upsertBonus
 import com.incometracker.app.domain.upsertOvertimeRule
 import com.incometracker.app.ui.theme.IncomeTheme
 import kotlinx.coroutines.Dispatchers
@@ -194,13 +196,17 @@ class AppFlowTest {
         listOf(
             LocalDateTime.of(2026, 12, 23, 19, 0) to "已下班",
             LocalDateTime.of(2026, 12, 24, 8, 0) to "未开始",
-            LocalDateTime.of(2026, 12, 26, 11, 0) to "休息日",
         ).forEach { (time, status) ->
             now = time
             compose.waitUntil(5_000) {
                 ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
                 compose.onAllNodes(hasTestTag("status") and hasText(status)).fetchSemanticsNodes().isNotEmpty()
             }
+        }
+        now = LocalDateTime.of(2026, 12, 26, 11, 0)
+        compose.waitUntil(5_000) {
+            ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+            compose.onAllNodes(hasTestTag("rest-day") and hasText("休息日")).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -215,11 +221,57 @@ class AppFlowTest {
     }
 
     @Test
+    fun `today on a rest day hides earnings and the stats card`() {
+        now = LocalDateTime.of(2026, 12, 26, 11, 0)
+        launch()
+        compose.onNodeWithTag("rest-day").assertTextEquals("休息日")
+        compose.onNodeWithText("今日已赚").assertDoesNotExist()
+        compose.onAllNodesWithTag("earned").assertCountEquals(0)
+        compose.onNodeWithText("今日日薪").assertDoesNotExist()
+        compose.onNodeWithText("已工作").assertDoesNotExist()
+        compose.onNodeWithText("公司B").assertIsDisplayed()
+        screenshot("today-rest-day")
+    }
+
+    @Test
+    fun `today on a statutory holiday hides earnings`() {
+        now = LocalDateTime.of(2026, 10, 1, 11, 0)
+        launch()
+        compose.onNodeWithTag("rest-day").assertTextEquals("休息日")
+        compose.onNodeWithText("今日已赚").assertDoesNotExist()
+        compose.onAllNodesWithTag("earned").assertCountEquals(0)
+    }
+
+    @Test
     fun `today on a rest day while unemployed`() {
         now = LocalDateTime.of(2026, 1, 24, 10, 0)
         launch()
         compose.onNodeWithTag("status").assertTextEquals("休息日")
         compose.onNodeWithTag("earned").assertTextEquals("0.00")
+        compose.onNodeWithText("今日已赚").assertIsDisplayed()
+        compose.onNodeWithTag("rest-day").assertDoesNotExist()
+    }
+
+    @Test
+    fun `empty rest day matches today and hides 今日已赚`() {
+        now = LocalDateTime.of(2026, 12, 26, 11, 0)
+        launch(AppData())
+        compose.onNodeWithTag("rest-day").assertTextEquals("休息日")
+        compose.onNodeWithText("今日已赚").assertDoesNotExist()
+        compose.onAllNodesWithTag("earned").assertCountEquals(0)
+        compose.onNodeWithTag("empty-card").assertIsDisplayed()
+    }
+
+    @Test
+    fun `one-time bonus on a rest day stays off the today card`() {
+        now = LocalDateTime.of(2026, 12, 26, 11, 0)
+        launch(SampleData.create().upsertBonus(Bonus("rest-bonus", SampleData.B, now.toLocalDate(), 50_000)))
+        compose.onNodeWithTag("rest-day").assertTextEquals("休息日")
+        compose.onNodeWithText("今日另有奖金", substring = true).assertDoesNotExist()
+        clickText("日历")
+        compose.onNode(hasContentDescription("12月26日 周六 ¥500")).assertIsDisplayed()
+        clickText("汇总")
+        compose.onNodeWithTag("total").assertTextEquals("421,000.00")
     }
 
     @Test
@@ -559,7 +611,17 @@ class AppFlowTest {
         compose.onNodeWithTag("earned").assertTextEquals(Money.formatNumber(23_000.0 / 27 * 4.5 / 8))
         compose.onNodeWithText("今日 8 小时").assertIsDisplayed()
         compose.onNodeWithText("23 + 4 天").assertIsDisplayed()
+        compose.onNodeWithTag("rest-day").assertDoesNotExist()
         screenshot("41-today-overtime-saturday")
+    }
+
+    @Test
+    fun `makeup Saturday still shows earnings`() {
+        now = LocalDateTime.of(2026, 5, 9, 21, 0)
+        launch()
+        compose.onNodeWithText("今日已赚").assertIsDisplayed()
+        compose.onNodeWithTag("earned").assertExists()
+        compose.onNodeWithTag("rest-day").assertDoesNotExist()
     }
 
     @Test

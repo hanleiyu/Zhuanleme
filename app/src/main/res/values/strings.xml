@@ -4,4 +4,5 @@
     <string name="widget_title">今日已赚</string>
     <string name="widget_description">在桌面显示今日已赚和当天进度</string>
     <string name="widget_progress_label">日薪进度</string>
+    <string name="widget_rest_day">休息日</string>
 </resources>

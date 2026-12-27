@@ -26,7 +26,10 @@ class MainActivityTest {
 
     @Test
     fun `first launch creates empty storage and pickers are Chinese on an English device`() {
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("今日已赚").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("今日已赚").fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText("休息日").fetchSemanticsNodes().isNotEmpty()
+        }
         assertTrue("\"jobs\": []" in File(compose.activity.filesDir, "income.json").readText())
 
         compose.onNodeWithText("汇总").performClick()

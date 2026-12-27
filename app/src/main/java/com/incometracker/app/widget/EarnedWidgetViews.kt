@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.view.View
 import android.widget.RemoteViews
 import com.incometracker.app.MainActivity
 import com.incometracker.app.R
@@ -15,6 +16,7 @@ object EarnedWidgetViews {
 
     private const val OPEN_REQUEST = 0
     private const val REFRESH_REQUEST = 1
+    private val REST_TEXT = 0xFFB45309.toInt()
 
     fun build(context: Context, state: EarnedWidgetState): RemoteViews =
         build(context, state, WidgetLayout.STANDARD)
@@ -23,9 +25,13 @@ object EarnedWidgetViews {
         val views = RemoteViews(context.packageName, layout.layoutRes)
         bind(context, views, state, layout)
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context))
-        views.setOnClickPendingIntent(R.id.widget_header, refresh(context))
-        if (layout != WidgetLayout.MINI) {
-            views.setOnClickPendingIntent(R.id.widget_status, refresh(context))
+        if (state.restDay) {
+            views.setOnClickPendingIntent(R.id.widget_rest_label, openApp(context))
+        } else {
+            views.setOnClickPendingIntent(R.id.widget_header, refresh(context))
+            if (layout != WidgetLayout.MINI) {
+                views.setOnClickPendingIntent(R.id.widget_status, refresh(context))
+            }
         }
         return views
     }
@@ -45,6 +51,15 @@ object EarnedWidgetViews {
     }
 
     fun bind(context: Context, views: RemoteViews, state: EarnedWidgetState, layout: WidgetLayout) {
+        if (state.restDay) {
+            views.setViewVisibility(R.id.widget_content, View.GONE)
+            views.setViewVisibility(R.id.widget_rest_label, View.VISIBLE)
+            views.setTextViewText(R.id.widget_rest_label, state.statusText)
+            views.setTextColor(R.id.widget_rest_label, REST_TEXT)
+            return
+        }
+        views.setViewVisibility(R.id.widget_content, View.VISIBLE)
+        views.setViewVisibility(R.id.widget_rest_label, View.GONE)
         views.setTextViewText(R.id.widget_amount, state.amountText)
         views.setTextViewText(R.id.widget_percent, state.percentText)
         views.setProgressBar(R.id.widget_progress, EarnedWidgetState.PROGRESS_MAX, state.progress, false)
@@ -78,7 +93,7 @@ object EarnedWidgetViews {
 
     private fun pillText(style: WidgetPillStyle): Int = when (style) {
         WidgetPillStyle.WORKING -> 0xFF0B6E4F.toInt()
-        WidgetPillStyle.REST, WidgetPillStyle.OVERTIME -> 0xFFB45309.toInt()
+        WidgetPillStyle.REST, WidgetPillStyle.OVERTIME -> REST_TEXT
         WidgetPillStyle.NEUTRAL -> 0xFF374151.toInt()
     }
 

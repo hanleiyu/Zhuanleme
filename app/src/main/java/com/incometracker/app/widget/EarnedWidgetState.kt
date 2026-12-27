@@ -17,6 +17,8 @@ data class EarnedWidgetState(
     val fraction: Double,
     val statusText: String,
     val pillStyle: WidgetPillStyle,
+    /** Quiet rest day: centered label, no earnings. Unemployed weekends stay false. */
+    val restDay: Boolean = false,
 ) {
     val percent: Int get() = (fraction * 100).toInt().coerceIn(0, 100)
     val amountText: String get() = Money.formatNumber(earnedYuan)
@@ -37,6 +39,16 @@ data class EarnedWidgetState(
         }
 
         fun from(snapshot: TodaySnapshot, hasJobs: Boolean): EarnedWidgetState {
+            if (snapshot.kind == DayKind.REST && snapshot.gap == null) {
+                return EarnedWidgetState(
+                    earnedYuan = snapshot.earned,
+                    targetYuan = snapshot.target,
+                    fraction = snapshot.fraction,
+                    statusText = "休息日",
+                    pillStyle = WidgetPillStyle.REST,
+                    restDay = true,
+                )
+            }
             val (statusText, pillStyle) = status(snapshot, hasJobs)
             return EarnedWidgetState(
                 earnedYuan = snapshot.earned,
